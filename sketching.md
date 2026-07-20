@@ -353,3 +353,235 @@ where:
 ---
 
 **Status:** ✅ Recipe finalized and ready for implementation
+
+---
+
+# 🚨 Bias & Filter Bubble Analysis
+
+## 1. Genre Dominance Bias (CRITICAL)
+
+### The Problem
+Genre match awards **+2.0 points**, while the **maximum possible numerical score is only 0.70** (0.25 + 0.20 + 0.15 + 0.10).
+
+```
+Scoring Ceiling:
+  Genre match:        +2.0   (max possible)
+  Mood match:         +1.0   (max possible)
+  All numerical:      +0.70  (0.25+0.20+0.15+0.10)
+  ─────────────────────────
+  THEORETICAL MAX:    +3.70
+
+But even with ZERO mood match and mediocre numerical features:
+  Genre match:        +2.0
+  No mood match:      +0.0
+  Decent numericals:  +0.40
+  ─────────────────────────
+  Minimum viable:     +2.40 (HIGHER than best non-genre match!)
+```
+
+**Impact**: A song with matching genre but completely mismatched mood/energy (score 2.0) outranks a song with perfect mood match but wrong genre (score ~1.3). This creates **strong genre-based filter bubbles**.
+
+**Real Example**: User `{genre: "pop", mood: "chill", energy: 0.4}`
+- Pop + Chill + Energy 0.4 = 3.248 ✅ Top choice
+- Pop + Intense + Energy 0.9 = 2.025 ⚠️ Still ranks high!
+- Lofi + Chill + Energy 0.4 = 1.248 ❌ Much lower despite being better vibe
+
+---
+
+## 2. Mood as a Weak Secondary Signal
+
+Mood only provides **+1.0 bonus** (half of genre), yet mood is often **equally or more important** to users than genre.
+
+**Problem**: A song can have the right genre but completely wrong emotional vibe and still score very highly.
+
+```
+User: {genre: "pop", mood: "chill"}
+
+Sunrise City (pop, happy):   2.0 + 0.0 = 2.0x
+Gym Hero (pop, intense):     2.0 + 0.0 = 2.0x
+
+These score identically despite being emotionally opposite.
+```
+
+---
+
+## 3. Energy Gap as Implicit Hard Filter
+
+### The Calculation
+```python
+energy_similarity = 1.0 - abs(user_energy - song_energy)
+energy_contribution = 0.25 * energy_similarity
+
+# Display thresholds hide the gradient:
+if energy_similarity >= 0.90:      # Difference ≤ 0.10
+    show "energy match"
+elif energy_similarity >= 0.70:    # Difference ≤ 0.30
+    show "acceptable energy"
+else:                              # Difference > 0.30
+    NO MENTION (appears unimportant)
+```
+
+**Effect**: Users are invisibly steered toward a narrow energy range (~±0.30) because anything outside that range gets NO energy mention and appears "mismatched."
+
+**Example**: For user with energy 0.5
+- Songs 0.40-0.60: Show "energy match" ✅
+- Songs 0.30-0.70: Show "acceptable energy" ⚠️
+- Songs 0.20-0.80: **Get NO energy mention** → feels inferior ❌
+
+---
+
+## 4. Arbitrary Numerical Weights Lock in Designer Assumptions
+
+### Current Weights:
+```
+Energy:        0.25  (36% of numerical score)
+Valence:       0.20  (29% of numerical score)
+Acousticness:  0.15  (21% of numerical score)
+Danceability:  0.10  (14% of numerical score)
+```
+
+**Problem**: These weights are NOT derived from user preferences. They assume:
+- Energy is 2.5x more important than danceability
+- Valence is 2x more important than danceability
+
+**Harmed User Types**:
+| User Type | Preference | Weight | Impact |
+|-----------|----------|--------|--------|
+| Dancer | High danceability | 0.10 | **Underserved** |
+| Acoustic purist | High acousticness | 0.15 | **Underserved** |
+| Mood-focused | Specific valence | 0.20 | **Underserved** (only 29%) |
+
+---
+
+## 5. Linear Distance Assumption (Non-Musical)
+
+### The Formula:
+```python
+similarity = 1 - |user_preference - song_feature|
+```
+
+**Problem**: Not all differences are symmetric:
+
+- **Energy**: A user wanting low-energy might prefer being 0.2 too-high over 0.2 too-low (boredom vs. overstimulation)
+- **Acousticness**: Users often have a **direction preference** (acoustic OR electronic, not medium)
+- **Valence**: Some users want VERY happy OR VERY sad, never medium
+
+**Real-World Mismatch**:
+```
+A "very happy" user (valence 0.9) prefers:
+  - Valence 0.85 (nearly perfect)   → similarity = 0.95 ✅
+  - Valence 0.50 (medium)           → similarity = 0.60 ⚠️
+  - Valence 0.15 (sad)              → similarity = 0.25 ❌
+
+But a "balanced" user (valence 0.5) prefers:
+  - Valence 0.50 (perfect)          → similarity = 1.0 ✅
+  - Valence 0.80 (upbeat)           → similarity = 0.70 ⚠️
+  - Valence 0.20 (melancholic)      → similarity = 0.70 ⚠️
+
+Both get identical treatment despite needing opposite recommendations.
+```
+
+---
+
+## 6. Default Value Bias (Missing Preferences)
+
+```python
+def get_numerical_pref(key1: str, key2: str, default: float = 0.5) -> float:
+    val = user_prefs.get(key1) or user_prefs.get(key2)
+    if val is not None:
+        return float(val)
+    return default  # ← ALL unspecified features default to 0.5
+```
+
+**When a user only specifies `{genre: "pop"}`**, the system assumes:
+- Energy: 0.5 (moderate)
+- Valence: 0.6 (slightly happy)
+- Acousticness: 0.5 (moderate)
+- Danceability: 0.5 (moderate)
+
+**But look at the data**:
+```
+Pop songs:  Sunrise City (energy 0.82), Gym Hero (energy 0.93) — HIGH energy
+Lofi songs: Midnight Coding (0.42), Library Rain (0.35) — LOW energy
+```
+
+**Result**: A user who only says "I like pop" gets recommendations assuming moderate energy pop. But most pop is high-energy. The system **penalizes the actual genre** for not matching the default!
+
+**Impact**: Users with minimal preferences are **punished** by incorrect defaults.
+
+---
+
+## 7. No Penalty for Mood Mismatch
+
+```python
+# Mood Match: +1.0 point
+if user_mood and song.get("mood", "").lower() == user_mood.lower():
+    categorical_bonus += 1.0
+# If mood doesn't match → +0.0 (NO PENALTY, just no bonus)
+```
+
+**Problem**: A song with completely opposite mood gets the same score as neutral mood. For user `{genre: "pop", mood: "chill"}`:
+
+| Song | Genre | Mood | Score | Issue |
+|------|-------|------|-------|-------|
+| Dream Chill | pop | chill | 3.0+ | ✅ Correct |
+| Sunrise City | pop | happy | 2.0+ | ⚠️ Recommended despite opposite mood |
+| Gym Hero | pop | intense | 2.0+ | ⚠️ Recommended despite opposite mood |
+
+Genre match dominates so heavily that mood-opposite songs still rank well.
+
+---
+
+## 8. Data-Driven Bias Reinforcement
+
+### The Data Shows Genre-Energy Correlation:
+```
+Pop:        Sunrise City (0.82), Gym Hero (0.93)      → HIGH energy
+Lofi:       Midnight Coding (0.42), Library Rain (0.35) → LOW energy
+Rock:       Storm Runner (0.91)                        → HIGH energy
+Ambient:    Spacewalk Thoughts (0.28)                  → LOW energy
+```
+
+**Result**: The scoring logic **learns and amplifies** the genre-energy correlation in the data. A user can't easily find low-energy pop or high-energy lofi because the scoring treats these as exceptions, not genuine preferences.
+
+---
+
+## 9. User Types Most Harmed by Current Biases
+
+| User Archetype | Problem | Example |
+|----------------|---------|---------|
+| **Genre-agnostic** | Forced into single genre bubble | "I like the mood, not the genre" → Stuck with one genre |
+| **Danceability-focused** | Underweighted (0.10) | "I want dance music" → Misses non-pop danceability |
+| **Minimalist** | Punished by defaults | Says only "lofi" → Gets assumed-moderate everything |
+| **Mood-primary** | Mood is only +1.0 vs genre +2.0 | "I want chill music" → Gets wrong-mood songs if genre matches |
+| **Preference-direction** | Linear distance ignores direction | "I want acoustic OR electronic" → Gets recommended medium |
+| **Extreme-preference** | Smoothed by 0.5 defaults | "I want VERY happy" → Gets recommended medium valence |
+
+---
+
+## 10. Summary: Critical Issues
+
+| Bias | Severity | Effect |
+|------|----------|--------|
+| **Genre Dominance** | 🔴 CRITICAL | Creates strong genre-based filter bubble |
+| **Mood Underweighting** | 🔴 CRITICAL | Emotional mismatches not penalized |
+| **Arbitrary Weights** | 🟠 HIGH | Danceability/acousticness lovers underserved |
+| **Linear Distance** | 🟠 HIGH | Non-musical assumptions about preferences |
+| **Default Bias** | 🟠 HIGH | Minimal-preference users punished |
+
+---
+
+## Recommendations for Improvement
+
+### Quick Wins:
+1. **Add mood penalty**: When mood mismatches, subtract 0.5 points instead of 0 bonus
+2. **Rebalance weights**: Survey users on feature importance before fixing 0.25, 0.20, etc.
+3. **Better defaults**: When features aren't specified, use genre-specific data-driven defaults instead of 0.5
+
+### Medium-Effort:
+4. **Diversity in top-K**: Don't use title as tiebreaker; add randomness or variety metric
+5. **Feature thresholds**: Set thresholds (0.90, 0.70) based on actual data distribution
+
+### Comprehensive:
+6. **Learn weights per user**: Use feedback to learn per-user feature weights
+7. **Exploration penalty removal**: Allow breaking filter bubbles intentionally
