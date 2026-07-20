@@ -9,3 +9,11 @@ id,title,artist,genre,mood,energy,tempo_bpm,valence,danceability,acousticness
 8,Night Drive Loop,Neon Echo,synthwave,moody,0.75,110,0.49,0.73,0.22
 9,Focus Flow,LoRoom,lofi,focused,0.40,80,0.59,0.60,0.78
 10,Rooftop Lights,Indigo Parade,indie pop,happy,0.76,124,0.81,0.82,0.35
+11,Electric Pulse,Synth Nova,electronic,uplifting,0.88,138,0.86,0.91,0.02
+12,Heartbreak Blues,Old Soul,blues,melancholic,0.32,95,0.38,0.51,0.78
+13,Country Roads,The Wanderers,country,nostalgic,0.48,105,0.52,0.54,0.87
+14,Piano Dreams,Silence & Keys,classical,peaceful,0.25,72,0.73,0.23,0.96
+15,Crown & Flow,Street Kings,hip-hop,confident,0.82,112,0.71,0.87,0.12
+16,Soul Serenade,Velvet Echo,soul,sensual,0.65,98,0.72,0.79,0.45
+17,Echoing Mountains,Folk Travelers,folk,introspective,0.38,88,0.58,0.41,0.91
+18,Reggae Sunset,Island Vibes,reggae,groovy,0.55,100,0.78,0.82,0.68
