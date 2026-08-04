@@ -1,0 +1,73 @@
+graph TB
+    subgraph "User Input"
+        UI["👤 User Query<br/>e.g., 'Music like <br/>synthwave but relaxing'"]
+    end
+
+    subgraph "Retrieval Component"
+        QUERY_ENCODE["Query Encoder<br/>Convert text → vector"]
+        RETRIEVER["🔍 Retriever<br/>Search songs.csv<br/>Find K similar songs"]
+        KNOWLEDGE["📚 Knowledge Base<br/>- songs.csv<br/>- Song embeddings<br/>- Genre/Mood mappings"]
+    end
+
+    subgraph "Agent Processing"
+        AGENT["🤖 LLM Agent<br/>Read retrieved context<br/>Understand user intent"]
+        CONTEXT["📋 Augmented Context<br/>Retrieved songs +<br/>User preferences +<br/>Metadata"]
+    end
+
+    subgraph "Recommendation Engine"
+        SCORE["score_song()<br/>Distance-based scoring"]
+        RANK["recommend_songs()<br/>Sort & rank top-K"]
+    end
+
+    subgraph "Human Evaluation"
+        EXPLAIN["✨ Explanation Generator<br/>Why was this recommended?"]
+        HUMAN_CHECK["👨‍💼 Human Evaluator<br/>Does recommendation<br/>match user intent?"]
+        FEEDBACK["📊 Feedback Loop<br/>- Score vs. actual preference<br/>- Genre bias analysis<br/>- Mood accuracy"]
+    end
+
+    subgraph "Output & Testing"
+        OUTPUT["🎵 Final Recommendations<br/>Top-5 songs with<br/>reasoning"]
+        PYTEST["✅ Test Suite<br/>test_recommender.py<br/>- Correctness<br/>- Edge cases<br/>- Bias detection"]
+        LOGS["📝 Evaluation Metrics<br/>- Precision<br/>- Recall<br/>- User satisfaction"]
+    end
+
+    %% Data Flow - Main Path
+    UI -->|natural language| QUERY_ENCODE
+    QUERY_ENCODE -->|vector| RETRIEVER
+    KNOWLEDGE -->|search| RETRIEVER
+    RETRIEVER -->|top-K songs| CONTEXT
+
+    AGENT -->|understands intent| CONTEXT
+    CONTEXT -->|structured input| SCORE
+
+    SCORE -->|scored songs| RANK
+    RANK -->|ranked list| EXPLAIN
+
+    EXPLAIN -->|recommendations + reasons| OUTPUT
+    OUTPUT -->|user sees results| HUMAN_CHECK
+
+    %% Feedback Loop
+    HUMAN_CHECK -->|"Does it match?"| FEEDBACK
+    FEEDBACK -->|"Update weights/bias?"| SCORE
+    FEEDBACK -->|"Improve retriever?"| RETRIEVER
+
+    %% Testing Path
+    RANK -->|test fixtures| PYTEST
+    PYTEST -->|validation results| LOGS
+    LOGS -->|insights| FEEDBACK
+
+    %% Styling
+    style UI fill:#e3f2fd
+    style QUERY_ENCODE fill:#fff3e0
+    style RETRIEVER fill:#fff3e0
+    style KNOWLEDGE fill:#fff3e0
+    style AGENT fill:#f3e5f5
+    style CONTEXT fill:#f3e5f5
+    style SCORE fill:#e8f5e9
+    style RANK fill:#e8f5e9
+    style EXPLAIN fill:#fce4ec
+    style HUMAN_CHECK fill:#ffccbc
+    style FEEDBACK fill:#ffccbc
+    style OUTPUT fill:#fff9c4
+    style PYTEST fill:#eeeeee
+    style LOGS fill:#eeeeee
