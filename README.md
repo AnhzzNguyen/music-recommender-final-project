@@ -1,19 +1,35 @@
 # 🎵 Music Recommender Simulation
 
-## Project Summary
+## Original Project (Modules 1-3)
 
-In this project you will build and explain a small music recommender system.
+This project is the final implementation of the **Music Recommender Simulation** from CodePath's AI110 module. The original system was designed to build and explain a small music recommender using content-based filtering. Over three modules, we developed a distance-based content recommender that represents songs as multi-dimensional feature vectors and user taste profiles as preference centroids, then scores recommendations by measuring similarity in a feature space comprising genre, mood, energy, valence, acousticness, and danceability. The original goals were to: (1) represent songs and user taste profiles as structured data; (2) design a scoring algorithm that turns that data into ranked recommendations; (3) evaluate system performance and identify biases; and (4) reflect on how this mirrors real-world AI recommenders like Spotify.
 
-Your goal is to:
+## Project Summary: What It Does and Why It Matters
 
-- Represent songs and a user "taste profile" as data
-- Design a scoring rule that turns that data into recommendations
-- Evaluate what your system gets right and wrong
-- Reflect on how this mirrors real world AI recommenders
+**Music Recommender Simulation** is a content-based music recommendation engine that takes a user's music preferences and suggests songs from a curated catalog. The system uses **distance-based filtering**—rather than rewarding songs that score extremely high or low on individual features, it rewards songs that are *close* to the user's preference profile, capturing the intuition that a good recommendation "feels right."
 
-Replace this paragraph with your own summary of what your version does.
+This project matters because it demonstrates how real streaming platforms (Spotify, Apple Music, Amazon Music) recommend content at scale. By building and analyzing this recommender, you learn:
+- How AI systems turn raw data into decisions
+- Where biases emerge in algorithmic recommendations
+- How to evaluate and improve AI systems iteratively
+- The trade-offs between accuracy, diversity, and interpretability
 
 ---
+
+## Architecture Overview
+
+The system is organized into **6 core layers**:
+
+1. **Data Layer** (`data/songs.csv`) — 18 curated songs with audio features
+2. **Data Models** (`Song`, `UserProfile`) — Structured representations of songs and user preferences
+3. **Scoring Algorithm** (`score_song()`) — Evaluates each song using categorical bonuses and numerical similarity
+4. **Recommendation Engine** (`recommend_songs()`) — Ranks all songs and returns top-K results
+5. **CLI Interface** (`src/main.py`) — User-facing command-line runner with formatted output
+6. **Test Suite** (`tests/test_recommender.py`) — Automated tests for correctness and bias detection
+
+**Data Flow**: User preferences → Score each song (categorical + numerical features) → Sort by score → Return top-5 with explanations
+
+See [system diagrams](assets/diagrams/) for visual architecture and [RAG documentation](RAG_SYSTEM.md) for advanced retrieval-augmented generation concepts.
 
 ## How The System Works
 
@@ -119,147 +135,281 @@ This scoring system has some expected biases that affect recommendation quality:
 
 ---
 
-## Getting Started
+## Setup Instructions
 
-### Setup
+### Prerequisites
+- Python 3.8 or higher
+- `pip` (Python package manager)
 
-1. Create a virtual environment (optional but recommended):
+### Installation & Running
 
+1. **Clone the repository** (if you haven't already)
    ```bash
-   python -m venv .venv
-   source .venv/bin/activate      # Mac or Linux
+   git clone https://github.com/AnhzzNguyen/music-recommender-final-project.git
+   cd music-recommender-final-project
+   ```
+
+2. **Create and activate a virtual environment** (optional but recommended)
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate      # Mac/Linux
    .venv\Scripts\activate         # Windows
+   ```
 
-2. Install dependencies
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-```bash
-pip install -r requirements.txt
-```
-
-3. Run the app:
-
-```bash
-python -m src.main
-```
+4. **Run the recommender system**
+   ```bash
+   python3 -m src.main
+   ```
+   This will run 5 test scenarios (adversarial cases, edge cases) and output recommendations for each.
 
 ### Running Tests
 
-Run the starter tests with:
-
+Execute the test suite to verify correctness:
 ```bash
-pytest
+pytest tests/test_recommender.py -v
 ```
 
-You can add more tests in `tests/test_recommender.py`.
+The tests verify:
+- Correct song loading from CSV
+- Proper scoring and ranking
+- Edge cases (minimal preferences, extreme values)
+- Bias detection (genre distribution)
 
 ---
 
-## Sample Recommendation Output
+## Sample Interactions & Results
 
-Here's the output from the recommender system for a user who likes **pop music, happy mood, high energy (0.8)**:
+The system was tested with 5 different user profiles to evaluate behavior across normal cases, edge cases, and adversarial inputs:
 
+### Example 1: Normal Case – Pop Lover with High Energy
+**Input**: User who likes Pop, Happy mood, Energy 0.9
 ```
-✓ Loaded 18 songs from data/songs.csv
-
-======================================================================
-🎵 MUSIC RECOMMENDER RESULTS
-======================================================================
-
 User Profile:
   Genre: POP
-  Mood: HAPPY
-  Energy Level: 0.8/1.0
-
-----------------------------------------------------------------------
-TOP 5 RECOMMENDATIONS
-----------------------------------------------------------------------
-
-1. SUNRISE CITY
-   Artist: Neon Echo
-   Genre: Pop | Mood: Happy
-   Score: 3.570 ⭐⭐⭐⭐
-   Why: genre match (+2.0) → mood match (+1.0) → energy match (+0.245) → acceptable tone (+0.152)
-
-2. GYM HERO
-   Artist: Max Pulse
-   Genre: Pop | Mood: Intense
-   Score: 2.528 ⭐⭐⭐
-   Why: genre match (+2.0) → acceptable energy (+0.217) → acceptable tone (+0.166)
-
-3. ROOFTOP LIGHTS
-   Artist: Indigo Parade
-   Genre: Indie Pop | Mood: Happy
-   Score: 1.594 ⭐
-   Why: mood match (+1.0) → energy match (+0.240) → acceptable tone (+0.158) → sonic character compatible (+0.128)
-
-4. SOUL SERENADE
-   Artist: Velvet Echo
-   Genre: Soul | Mood: Sensual
-   Score: 0.602 
-   Why: acceptable energy (+0.212) → acceptable tone (+0.176) → sonic character match (+0.142)
-
-5. NIGHT DRIVE LOOP
-   Artist: Neon Echo
-   Genre: Synthwave | Mood: Moody
-   Score: 0.601 
-   Why: energy match (+0.237) → acceptable tone (+0.178) → sonic character compatible (+0.108)
-
-======================================================================
+  Mood: SAD
+  Energy: 0.90
+  Valence: 0.20
+  Acousticness: 0.50
+  Danceability: 0.50
 ```
+
+**Top 3 Recommendations**:
+```
+1. SUNRISE CITY (Score: 2.475 ⭐⭐⭐)
+   Why: genre match (+2.0) → energy match (+0.230)
+   
+2. GYM HERO (Score: 2.473 ⭐⭐⭐)
+   Why: genre match (+2.0) → energy match (+0.242)
+   
+3. STORM RUNNER (Score: 0.565)
+   Why: energy match (+0.247) → acceptable tone (+0.144)
+```
+
+**Analysis**: The system correctly prioritizes genre match (+2.0 bonus) for both pop songs. Interestingly, even though the user wants a sad mood, the algorithm still ranks happy/intense pop songs highest due to the heavy genre weighting. This reveals the **genre lock-in bias** documented below.
+
+---
+
+### Example 2: Edge Case – Neutral Preferences (Lofi + Chill)
+**Input**: User with balanced preferences across all features (0.5)
+```
+User Profile:
+  Genre: LOFI
+  Mood: CHILL
+  Energy: 0.50
+  Valence: 0.50
+  Acousticness: 0.50
+  Danceability: 0.50
+```
+
+**Top 3 Recommendations**:
+```
+1. MIDNIGHT CODING (Score: 3.624 ⭐⭐⭐⭐)
+   Why: genre match (+2.0) → mood match (+1.0) → energy match (+0.230) → valence match (+0.188) → sonic character compatible (+0.118) → danceability match (+0.088)
+   
+2. LIBRARY RAIN (Score: 3.580 ⭐⭐⭐⭐)
+   Why: genre match (+2.0) → mood match (+1.0) → acceptable energy (+0.212) → valence match (+0.180) → danceability match (+0.092)
+   
+3. FOCUS FLOW (Score: 2.605 ⭐⭐⭐)
+   Why: genre match (+2.0) → energy match (+0.225) → valence match (+0.182) → sonic character compatible (+0.108) → danceability match (+0.090)
+```
+
+**Analysis**: When a user has balanced preferences, the system returns excellent recommendations. All top-3 songs are in the lofi genre with chill mood, showing strong preference alignment. The feature matching is comprehensive (all 6 features score positively).
+
+---
+
+### Example 3: Adversarial Case – High Acousticness + High Energy
+**Input**: User who wants acoustic rock that's also highly energetic (conflicting attributes)
+```
+User Profile:
+  Genre: ROCK
+  Mood: ENERGETIC
+  Energy: 0.85
+  Acousticness: 0.90
+  Valence: 0.70
+  Danceability: 0.80
+```
+
+**Top 3 Recommendations**:
+```
+1. STORM RUNNER (Score: 2.507 ⭐⭐⭐)
+   Why: genre match (+2.0) → energy match (+0.235) → acceptable tone (+0.156) → danceability match (+0.086)
+   
+2. SOUL SERENADE (Score: 0.578)
+   Why: acceptable energy (+0.200) → valence match (+0.196) → danceability match (+0.099)
+   
+3. REGGAE SUNSET (Score: 0.574)
+   Why: acceptable energy (+0.175) → valence match (+0.184) → sonic character compatible (+0.117) → danceability match (+0.098)
+```
+
+**Analysis**: The system struggles here. STORM RUNNER wins primarily due to genre match, but doesn't actually have high acousticness (it's an intense rock song). This shows the algorithm prioritizes categorical features (genre, mood) over numerical ones, even when the numerical requirements are extreme. A real-world system would need better feature weighting or diversity constraints.
+
+---
 
 ### How to Read the Output
 
 - **Score**: Numerical rating (0–4.0), higher is better
-- **Stars**: Visual indicator of match quality (⭐⭐⭐⭐ = excellent, ⭐ = weak)
-- **Why**: Breakdown of scoring components:
-  - `genre match (+2.0)` — User's preferred genre matches the song
-  - `mood match (+1.0)` — User's preferred mood matches the song
-  - `energy match (+0.245)` — Song's energy is very close to user preference
-  - `acceptable X (+value)` — Song's feature is reasonably close to user preference
+  - 3.0+ = Excellent match (genre + mood + most features align)
+  - 2.0–3.0 = Good match (genre or mood match + some features)
+  - 1.0–2.0 = Acceptable match (1 categorical match or multiple features)
+  - <1.0 = Marginal match (only feature similarity, no genre/mood match)
 
-### Why This Output Makes Sense
+- **Stars**: Visual indicator
+  - ⭐⭐⭐⭐ = Excellent (score > 3.2)
+  - ⭐⭐⭐ = Good (score > 2.4)
+  - ⭐ = Acceptable (score > 1.6)
+  - ★ = Weak (score < 1.6)
 
-1. **Sunrise City** ranks #1 (3.570) because it's a **perfect match**: same genre (pop), same mood (happy), and similar energy (0.82 vs 0.8)
-2. **Gym Hero** ranks #2 (2.528) because it has **genre match** (+2.0) but different mood (intense vs happy)
-3. **Rooftop Lights** ranks #3 (1.594) because it has **mood match** (+1.0) but different genre (indie-pop vs pop)
-4. **Soul Serenade** and **Night Drive Loop** rank lower because they have **no categorical matches** (wrong genre AND mood), only partial numerical feature similarity
-
----
-
-## Experiments You Tried
-
-Use this section to document the experiments you ran. For example:
-
-- What happened when you changed the weight on genre from 2.0 to 0.5
-- What happened when you added tempo or valence to the score
-- How did your system behave for different types of users
+- **Why**: Breakdown showing each contributing factor
+  - `genre match (+2.0)` — User's preferred genre matches
+  - `mood match (+1.0)` — User's preferred mood matches
+  - `energy match (+0.XXX)` — Song energy very close to preference (similarity ≥ 0.90)
+  - `acceptable X (+value)` — Feature reasonably close (similarity 0.70–0.89)
 
 ---
 
-## Limitations and Risks
+## Design Decisions & Trade-Offs
 
-Summarize some limitations of your recommender.
+### 1. **Distance-Based Scoring Instead of Threshold-Based**
+- **Decision**: Score songs by how close they are to the user's preference profile, rather than rewarding songs that score extremely high/low on individual features.
+- **Why**: A user who prefers moderate energy shouldn't get an intense song just because it scores 0.9 on energy. Closeness captures the "vibe" better.
+- **Trade-Off**: This approach requires setting feature weights carefully. If energy is weighted too high, it dominates the score; if too low, mood and genre matter too much.
 
-Examples:
+### 2. **Heavy Genre Bonus (+2.0) Over Numerical Features**
+- **Decision**: Genre match provides +2.0 points, mood +1.0, while each numerical feature contributes max 0.25.
+- **Why**: Users' genre preferences are usually strong and predictive. A lofi lover is much more likely to enjoy lofi than a random song with perfect energy/valence.
+- **Trade-Off**: This creates **genre lock-in bias** (documented below). Users get stuck in their favorite genre, even when other genres might match their mood better. A better approach would use genre as a tie-breaker rather than a dominating bonus.
 
-- It only works on a tiny catalog
-- It does not understand lyrics or language
-- It might over favor one genre or mood
+### 3. **Categorical Features vs. Numerical Features**
+- **Decision**: Keep genre and mood as exact-match categorical features; treat energy, valence, acousticness, danceability as continuous features with distance-based similarity.
+- **Why**: Genre and mood are discrete categories (you can't be "between" pop and rock). Audio features are naturally continuous.
+- **Trade-Off**: The system doesn't understand that "peaceful" and "chill" moods are similar. A real system would cluster similar moods or use mood embeddings.
 
-You will go deeper on this in your model card.
+### 4. **Explain Every Recommendation**
+- **Decision**: Each recommendation includes a detailed breakdown showing why it was chosen (genre match, mood match, feature similarities).
+- **Why**: Interpretability is crucial for user trust. Users need to understand *why* they got a recommendation, especially if they disagree.
+- **Trade-Off**: Requires storing and formatting explanation strings for every song, adding complexity and memory overhead.
+
+### 5. **Test with Edge Cases and Adversarial Inputs**
+- **Decision**: Test the system with conflicting preferences (high energy + sad mood), extreme values, and minimal input.
+- **Why**: Real users won't have perfectly balanced preferences. Edge cases reveal where the algorithm breaks and where bias appears.
+- **Trade-Off**: More test cases = more maintenance, but critical for understanding system behavior.
+
+### 6. **No Implicit Feedback or Collaborative Filtering**
+- **Decision**: This is purely content-based. The system only looks at song features and user preferences, not what other users liked.
+- **Why**: With only 18 songs and 1 user profile, collaborative filtering wouldn't work. Keep the system simple and interpretable.
+- **Trade-Off**: In real applications, collaborative filtering catches preferences that content-based systems miss (serendipity, discovery). This system might recommend the "obvious" choice rather than hidden gems.
 
 ---
 
-## Reflection
+## Testing Summary: What Worked, What Didn't, What I Learned
 
-Read and complete `model_card.md`:
+### ✅ What Worked
 
-[**Model Card**](model_card.md)
+1. **Distance-Based Scoring**: The core algorithm successfully captures song similarity to user preferences. When users have clear genre + mood preferences, the system returns relevant recommendations (Example 2 shows this perfectly).
 
-Write 1 to 2 paragraphs here about what you learned:
+2. **Categorical Bonuses**: The +2.0 genre and +1.0 mood bonuses effectively prioritize strongly-typed preferences. Users who like lofi + chill get lofi + chill recommendations.
 
-- about how recommenders turn data into predictions
-- about where bias or unfairness could show up in systems like this
+3. **Interpretability**: The breakdown format (`genre match (+2.0) → mood match (+1.0) → ...`) makes recommendations transparent and actionable. Users understand *why* they got each song.
+
+4. **Test Coverage**: The five test scenarios (adversarial + edge cases) successfully revealed bugs and biases that wouldn't be obvious from normal use.
+
+### ❌ What Didn't Work (Or Needs Improvement)
+
+1. **Genre Lock-In Bias**: When a user's genre preference is strong, the system struggles to recommend songs from other genres even if they match the mood better. Example 1 shows this: a "sad pop" user gets happy pop songs recommended just because they match the genre. Real recommendation systems mitigate this with diversity penalties or exploration strategies.
+
+2. **Categorical Feature Rigidity**: The system uses exact mood matching (chill vs. peaceful are treated as different). A real system would cluster similar moods or use embeddings to understand semantic similarity.
+
+3. **Feature Weighting Not Optimized**: The weights (energy: 0.25, valence: 0.20, acousticness: 0.15, danceability: 0.10) were set heuristically, not learned from data. An ML-based approach would optimize these weights based on user feedback.
+
+4. **Contradictory User Preferences**: When a user specifies conflicting preferences (high acousticness + high energy), the system picks the highest-weighted match (genre) even if it doesn't satisfy both constraints. More sophisticated systems would flag conflicts or use constraint-satisfaction algorithms.
+
+### 🧠 Key Learnings
+
+1. **Bias is Structural, Not Just Data**: The genre lock-in bias comes from the algorithm design (+2.0 weight), not bad data. Even perfect data would produce biased recommendations with this algorithm. This teaches that addressing bias requires rethinking the system architecture, not just cleaning the data.
+
+2. **Interpretability ≠ Fairness**: Just because we can explain a recommendation doesn't mean it's fair. The system explicitly shows `genre match (+2.0)`, revealing the bias—but that doesn't fix the underlying inequality. Some users (genre-loyal) get better recommendations than others (mood-focused).
+
+3. **Testing Edge Cases Reveals Systemic Issues**: 90% of the insights came from testing with adversarial inputs (conflicting preferences, extreme values), not typical use cases. This is why responsible AI testing must include edge cases and failure modes.
+
+4. **Trade-Offs Are Unavoidable**: Every design choice has costs. Heavier genre weighting makes recommendations more diverse genre-wise but introduces lock-in bias. Lighter weighting fixes bias but might recommend less predictable songs. There's no "perfect" weight—only trade-offs aligned with user needs.
+
+5. **Documentation and Logging Are Critical**: Because explanations are stored with every recommendation, we can later analyze: "Which features matter most?" "Do explanations match user satisfaction?" This enables data-driven improvement. Without it, we're flying blind.
+
+---
+
+## Reflections on AI and Problem-Solving
+
+This project taught me that building AI systems is fundamentally about **managing trade-offs under uncertainty**. In the music recommender, every choice—genre weights, feature selection, tie-breaking rules—shapes what users see. The most important realization was that *there is no objectively "correct" recommender*; different designs favor different user segments (genre-loyal vs. adventurous listeners).
+
+The process of identifying and documenting biases (genre lock-in, categorical rigidity, no serendipity) showed me that AI bias is often architectural, not accidental. It's baked into the scoring formula. Real-world systems (Spotify, Netflix) address this by combining multiple algorithms—collaborative filtering + content-based + exploration strategies—and continuously measuring which combinations lead to long-term user satisfaction.
+
+Finally, this project reinforced that **transparency is a prerequisite for accountability**. By explaining every recommendation, we can reason about fairness and debug failures. Systems that hide their logic (black-box neural networks) are harder to improve responsibly, even if they perform better.
+
+For more details on my responsible-AI reflection (collaboration with Claude, helpful vs. flawed AI suggestions, and system limitations), see [model_card.md](model_card.md).
+
+---
+
+## Project Structure
+
+```
+music-recommender-final-project/
+├── README.md                          # This file
+├── model_card.md                      # Responsible AI reflection & limitations
+├── RAG_SYSTEM.md                      # Retrieval-Augmented Generation concepts
+├── requirements.txt                   # Python dependencies
+├── data/
+│   └── songs.csv                      # Song catalog (18 songs, 10 features each)
+├── src/
+│   ├── __init__.py
+│   ├── main.py                        # CLI runner with 5 test scenarios
+│   └── recommender.py                 # Core logic: load_songs, score_song, recommend_songs
+├── tests/
+│   └── test_recommender.py            # Automated tests for correctness & bias detection
+└── assets/
+    └── diagrams/
+        ├── architecture.mmd           # System architecture diagram
+        └── rag_system.mmd             # RAG system diagram
+```
+
+---
+
+## For Future Employers & Contributors
+
+If you're exploring this project for hiring or contribution purposes:
+
+- **Start with the architecture diagrams** (`assets/diagrams/`) to understand the system structure
+- **Run `python3 -m src.main`** to see the system in action across 5 test scenarios
+- **Read the "Testing Summary"** section above to understand what the system does well and where it struggles
+- **Explore `model_card.md`** for deeper responsible-AI reflections, limitation analysis, and suggested improvements
+- **Review `RAG_SYSTEM.md`** for an extension showing how retrieval-augmented generation could enhance recommendations
+- **Check tests** in `tests/test_recommender.py` to see what properties the system is expected to maintain
+
+The code is intentionally simple and highly commented so you can understand the logic. The real value is in understanding the *trade-offs* and *limitations*—what any production system must grapple with.
 
 
 
