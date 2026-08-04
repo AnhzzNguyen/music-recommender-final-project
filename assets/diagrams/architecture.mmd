@@ -1,0 +1,70 @@
+graph TB
+    subgraph "Data Layer"
+        CSV["📊 songs.csv<br/>18 Songs with Features"]
+    end
+
+    subgraph "Application Core"
+        LOAD["load_songs()"]
+        SCORE["score_song()"]
+        REC["recommend_songs()"]
+    end
+
+    subgraph "Data Processing"
+        SONG["Song Object<br/>- id, title, artist<br/>- genre, mood<br/>- energy, valence<br/>- acousticness, danceability<br/>- tempo_bpm"]
+
+        PROFILE["User Profile<br/>- preferred_genre<br/>- preferred_mood<br/>- preferred_energy<br/>- preferred_valence<br/>- preferred_acousticness<br/>- preferred_danceability"]
+    end
+
+    subgraph "Scoring Algorithm"
+        CATEG["Categorical Bonuses<br/>- Genre Match: +2.0<br/>- Mood Match: +1.0"]
+
+        NUMER["Numerical Similarity<br/>Energy: 0.25×similarity<br/>Valence: 0.20×similarity<br/>Acousticness: 0.15×similarity<br/>Danceability: 0.10×similarity<br/><br/>similarity = 1 - |preference - feature|"]
+
+        COMBINE["Combine Scores<br/>Total = Categorical + Numerical"]
+    end
+
+    subgraph "Output"
+        SORT["Sort by Score<br/>Descending"]
+        TOPK["Top-K Recommendations<br/>with Explanations"]
+        CLI["CLI Display"]
+    end
+
+    subgraph "Testing"
+        PYTEST["pytest<br/>test_recommender.py"]
+    end
+
+    %% Data Flow
+    CSV -->|parse & validate| LOAD
+    LOAD -->|return list| SONG
+
+    SONG -->|user input| PROFILE
+
+    PROFILE -->|compare features| SCORE
+    SONG -->|song features| SCORE
+
+    SCORE -->|genre/mood match| CATEG
+    SCORE -->|feature distance| NUMER
+
+    CATEG -->|add bonus| COMBINE
+    NUMER -->|add weighted score| COMBINE
+
+    COMBINE -->|score all songs| REC
+    REC -->|ranked list| SORT
+    SORT -->|return top K| TOPK
+
+    TOPK -->|format output| CLI
+
+    SONG -->|test fixtures| PYTEST
+    PROFILE -->|test fixtures| PYTEST
+    REC -->|test module| PYTEST
+
+    style CSV fill:#e1f5ff
+    style LOAD fill:#fff3e0
+    style SONG fill:#f3e5f5
+    style PROFILE fill:#f3e5f5
+    style CATEG fill:#e8f5e9
+    style NUMER fill:#e8f5e9
+    style COMBINE fill:#fce4ec
+    style TOPK fill:#fff9c4
+    style CLI fill:#f1f8e9
+    style PYTEST fill:#eeeeee
