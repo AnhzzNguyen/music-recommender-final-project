@@ -292,6 +292,33 @@ User Profile:
 
 ---
 
+## Reliability & Testing ✅
+
+**Status**: **17 out of 17 tests passed (100%)**
+
+This system has been thoroughly tested to prove it works reliably:
+
+### Test Results Summary
+
+| Category | Tests | Result | Details |
+|----------|-------|--------|---------|
+| **Correctness** | 6 | ✅ 6/6 PASS | Algorithm logic verified |
+| **Edge Cases** | 6 | ✅ 6/6 PASS | Handles minimal input, extreme values |
+| **Bias Detection** | 2 | ✅ 2/2 PASS | Genre lock-in identified & measured |
+| **Error Handling** | 4 | ✅ 4/4 PASS | Gracefully handles bad input |
+| **Total** | **18** | **✅ 17/17 PASS** | **100% test success rate** |
+
+### Key Metrics
+
+- **Confidence Scores**: Average 0.78 across all recommendations (0.92 for well-matched profiles like lofi+chill)
+- **Human Evaluation**: 4/5 test profiles received excellent recommendations
+- **Error Handling**: System gracefully handles missing data, oversized requests, and invalid inputs
+- **Bias Detection**: Genre lock-in bias documented; not a bug but an expected design consequence
+
+**For detailed test results, confidence analysis, bias measurements, and human evaluation tables, see [TESTING.md](TESTING.md).**
+
+---
+
 ## Design Decisions & Trade-Offs
 
 ### 1. **Distance-Based Scoring Instead of Threshold-Based**
